@@ -21,15 +21,28 @@ jobs:
         with:
           dotnet-version: '6.0.x'
 
-      - name: Build HoYoStudio
+      - name: Build HoYoStudio (msbuild)
         run: |
           cd HoYoStudio
-          dotnet build AssetStudioGUI/AssetStudioGUI.csproj -c Release -p:GenerateResourceUsePreserializedResources=true
+          # Usar msbuild do Visual Studio (pré-instalado no windows-latest)
+          $vsPath = "${env:ProgramFiles}\Microsoft Visual Studio\2022\Enterprise\MSBuild\Current\Bin\MSBuild.exe"
+          if (-not (Test-Path $vsPath)) {
+            $vsPath = "${env:ProgramFiles}\Microsoft Visual Studio\2022\Professional\MSBuild\Current\Bin\MSBuild.exe"
+          }
+          if (-not (Test-Path $vsPath)) {
+            $vsPath = "${env:ProgramFiles}\Microsoft Visual Studio\2022\Community\MSBuild\Current\Bin\MSBuild.exe"
+          }
+          Write-Host "Usando MSBuild: $vsPath"
+          & $vsPath AssetStudio.sln /p:Configuration=Release /p:Platform=x64 /m /v:minimal
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
         shell: pwsh
 
       - name: Upload Artifact
         uses: actions/upload-artifact@v4
         with:
           name: HoYoStudio-build
-          path: HoYoStudio/AssetStudioGUI/bin/Release/
+          path: |
+            HoYoStudio/AssetStudioGUI/bin/x64/Release/
+            HoYoStudio/AssetStudioGUI/bin/Release/
           retention-days: 7
+          if-no-files-found: error
