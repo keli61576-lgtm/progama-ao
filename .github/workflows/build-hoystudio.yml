@@ -1,0 +1,35 @@
+name: Build HoYoStudio
+
+on:
+  workflow_dispatch:
+  push:
+    paths:
+      - '.github/workflows/build-hoystudio.yml'
+
+jobs:
+  build:
+    runs-on: windows-latest
+    steps:
+      - name: Checkout HoYoStudio
+        uses: actions/checkout@v4
+        with:
+          repository: SunsetMkt/HoYoStudio
+          path: HoYoStudio
+
+      - name: Setup .NET
+        uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: '6.0.x'
+
+      - name: Build HoYoStudio
+        run: |
+          cd HoYoStudio
+          dotnet build AssetStudioGUI/AssetStudioGUI.csproj -c Release -p:GenerateResourceUsePreserializedResources=true
+        shell: pwsh
+
+      - name: Upload Artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: HoYoStudio-build
+          path: HoYoStudio/AssetStudioGUI/bin/Release/
+          retention-days: 7
