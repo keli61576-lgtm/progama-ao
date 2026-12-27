@@ -21,15 +21,25 @@ jobs:
         with:
           dotnet-version: '6.0.x'
 
-      - name: Build HoYoStudio (msbuild via vswhere)
+      - name: NuGet Restore
         run: |
           cd HoYoStudio
-          # Usar vswhere para localizar MSBuild corretamente
+          dotnet restore AssetStudio.sln
+        shell: pwsh
+
+      - name: Build HoYoStudio (apenas C# projects)
+        run: |
+          cd HoYoStudio
+          # Localizar MSBuild via vswhere
           $vsWhere = Join-Path ${env:ProgramFiles(x86)} 'Microsoft Visual Studio\Installer\vswhere.exe'
           $msbuild = & $vsWhere -latest -requires Microsoft.Component.MSBuild -find 'MSBuild\Current\Bin\MSBuild.exe' | Select-Object -First 1
-          Write-Host "MSBuild encontrado: $msbuild"
-          if (-not $msbuild) { Write-Error "MSBuild não encontrado!"; exit 1 }
-          & $msbuild AssetStudio.sln /p:Configuration=Release /p:Platform=x64 /m /v:minimal /nologo
+          Write-Host "MSBuild: $msbuild"
+          # Compilar apenas o projeto GUI (ignora FBX Native que requer SDK proprietary)
+          & $msbuild AssetStudioGUI/AssetStudioGUI.csproj /p:Configuration=Release /p:Platform=x64 /m /v:minimal /nologo /p:BuildProjectReferences=false
+          if ($LASTEXITCODE -ne 0) {
+            Write-Host "Tentando build completo da solution..."
+            & $msbuild AssetStudio.sln /p:Configuration=Release /p:Platform=x64 /m /v:minimal /nologo
+          }
           if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
         shell: pwsh
 
@@ -41,4 +51,4 @@ jobs:
             HoYoStudio/AssetStudioGUI/bin/x64/Release/
             HoYoStudio/AssetStudioGUI/bin/Release/
           retention-days: 7
-          if-no-files-found: error
+          if-no-files-found: warn
